@@ -1,195 +1,226 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import ForceGraph2D from 'react-force-graph-2d';
 import { fetchGraphData } from '../services/api';
-import { GraphResponse, NodeData } from '../types';
+import { GraphResponse } from '../types';
 
 interface GraphViewerProps {
   searchTerm?: string;
 }
 
-interface NodeItem {
-  id: string;
-  name: string;
-  label: 'User' | 'Job' | 'Skill' | 'Company';
-  x: number;
-  y: number;
-}
-
-interface LinkItem {
-  source: string;
-  target: string;
-  type: string;
-}
-
 export const GraphViewer: React.FC<GraphViewerProps> = ({ searchTerm = '' }) => {
   const [data, setData] = useState<GraphResponse>({ nodes: [], links: [] });
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [dimensions, setDimensions] = useState({ width: 600, height: 380 });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const fgRef = useRef<any>(null);
 
+  // Responsive dimension handler
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    const updateSize = () => {
+      if (containerRef.current) {
+        setDimensions({
+          width: containerRef.current.clientWidth || 340,
+          height: Math.min(Math.max(window.innerHeight * 0.45, 340), 420),
+        });
+      }
+    };
 
-    fetchGraphData()
-      .then((res) => {
-        if (res && res.nodes) {
-          setData(res);
-        } else {
-          setError('Invalid network dataset received from server');
-        }
-      })
-      .catch(() => {
-        setError('Unable to connect to CognoDB Cloud Backend');
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  const nodes: NodeItem[] = [
-    { id: 'you', name: 'You', label: 'User', x: 450, y: 200 },
-    { id: 'j1', name: 'Frontend Developer', label: 'Job', x: 260, y: 200 },
-    { id: 'j2', name: 'Full Stack Dev', label: 'Job', x: 450, y: 80 },
-    { id: 'j3', name: 'Backend Developer', label: 'Job', x: 640, y: 200 },
-    { id: 'j4', name: 'DevOps Engineer', label: 'Job', x: 450, y: 320 },
-    { id: 'c1', name: 'TechCorp Inc.', label: 'Company', x: 120, y: 100 },
-    { id: 'c2', name: 'CodeSolutions', label: 'Company', x: 780, y: 100 },
-    { id: 'c3', name: 'InnovateSoft', label: 'Company', x: 190, y: 370 },
-    { id: 'c4', name: 'CloudTech', label: 'Company', x: 710, y: 370 },
-    { id: 's1', name: 'React', label: 'Skill', x: 340, y: 30 },
-    { id: 's2', name: 'JavaScript', label: 'Skill', x: 340, y: 75 },
-    { id: 's3', name: 'Node.js', label: 'Skill', x: 560, y: 30 },
-    { id: 's4', name: 'Express.js', label: 'Skill', x: 560, y: 75 },
-    { id: 's5', name: 'HTML', label: 'Skill', x: 100, y: 160 },
-    { id: 's6', name: 'CSS', label: 'Skill', x: 100, y: 200 },
-    { id: 's7', name: 'TypeScript', label: 'Skill', x: 100, y: 240 },
-    { id: 's8', name: 'Python', label: 'Skill', x: 800, y: 160 },
-    { id: 's9', name: 'Django', label: 'Skill', x: 800, y: 200 },
-    { id: 's10', name: 'PostgreSQL', label: 'Skill', x: 800, y: 240 },
-    { id: 's11', name: 'AWS', label: 'Skill', x: 320, y: 370 },
-    { id: 's12', name: 'Docker', label: 'Skill', x: 450, y: 370 },
-    { id: 's13', name: 'Kubernetes', label: 'Skill', x: 580, y: 370 },
-  ];
+  // Fetch graph data and apply forces
+  useEffect(() => {
+    fetchGraphData()
+      .then((res) => {
+        if (!res || !res.nodes) return;
+        const nodes = res.nodes.map((n: any) => ({
+          ...n,
+          id: String(n.id || n.name),
+          name: n.name || n.id,
+          label: n.label || 'User',
+        }));
 
-  const links: LinkItem[] = [
-    { source: 'you', target: 'j1', type: 'APPLIED_TO' },
-    { source: 'you', target: 'j2', type: 'APPLIED_TO' },
-    { source: 'you', target: 'j3', type: 'APPLIED_TO' },
-    { source: 'you', target: 'j4', type: 'INTERESTED_IN' },
-    { source: 'j1', target: 'c1', type: 'POSTED_BY' },
-    { source: 'j3', target: 'c2', type: 'POSTED_BY' },
-    { source: 'j4', target: 'c3', type: 'POSTED_BY' },
-    { source: 'j4', target: 'c4', type: 'POSTED_BY' },
-    { source: 'j2', target: 's1', type: 'REQUIRES' },
-    { source: 'j2', target: 's2', type: 'REQUIRES' },
-    { source: 'j2', target: 's3', type: 'REQUIRES' },
-    { source: 'j2', target: 's4', type: 'REQUIRES' },
-    { source: 'j1', target: 's5', type: 'REQUIRES' },
-    { source: 'j1', target: 's6', type: 'REQUIRES' },
-    { source: 'j1', target: 's7', type: 'REQUIRES' },
-    { source: 'j3', target: 's8', type: 'REQUIRES' },
-    { source: 'j3', target: 's9', type: 'REQUIRES' },
-    { source: 'j3', target: 's10', type: 'REQUIRES' },
-    { source: 'j4', target: 's11', type: 'REQUIRES' },
-    { source: 'j4', target: 's12', type: 'REQUIRES' },
-    { source: 'j4', target: 's13', type: 'REQUIRES' },
-  ];
+        const nodeIds = new Set(nodes.map((n) => n.id));
+        const links = (res.links || [])
+          .map((l: any) => ({
+            ...l,
+            source: String(typeof l.source === 'object' ? l.source.id : l.source),
+            target: String(typeof l.target === 'object' ? l.target.id : l.target),
+            relationship: l.relationship || l.type || '',
+          }))
+          .filter((l) => nodeIds.has(l.source) && nodeIds.has(l.target));
 
-  const query = searchTerm.trim().toLowerCase();
-  const getNode = (id: string) => nodes.find((n) => n.id === id);
+        setData({ nodes, links });
 
-  const matchedNodes = useMemo(() => {
-    if (!query) return nodes;
-    return nodes.filter((n) => n.name.toLowerCase().includes(query));
-  }, [query]);
+        setTimeout(() => {
+          if (fgRef.current) {
+            fgRef.current.d3Force('charge')?.strength(-220);
+            fgRef.current.d3Force('link')?.distance(75);
+            fgRef.current.zoomToFit(400, 35);
+          }
+        }, 500);
+      })
+      .catch(console.error);
+  }, []);
 
-  // Render UI Loading State
-  if (loading) {
-    return (
-      <div style={{ height: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-        <div style={{ width: '32px', height: '32px', border: '3px solid #cbd5e1', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-        <p style={{ marginTop: '0.8rem', fontSize: '0.85rem' }}>Loading CognoDB Graph Network...</p>
-      </div>
-    );
-  }
+  // Re-fit view on search filter update
+  useEffect(() => {
+    if (fgRef.current) {
+      setTimeout(() => {
+        fgRef.current.zoomToFit(400, 35);
+      }, 300);
+    }
+  }, [searchTerm]);
 
-  // Render UI Error State
-  if (error) {
-    return (
-      <div style={{ height: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#ef4444', backgroundColor: '#fef2f2', borderRadius: '8px', padding: '1rem' }}>
-        <p style={{ fontWeight: 'bold' }}>⚠️ Network Error</p>
-        <p style={{ fontSize: '0.8rem', color: '#991b1b', marginTop: '0.2rem' }}>{error}</p>
-        <button onClick={() => window.location.reload()} style={{ marginTop: '0.8rem', padding: '0.4rem 1rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Retry Connection</button>
-      </div>
-    );
-  }
+  // Color schemes for Pill Badges (Background, Border, Text)
+  const getNodeStyles = (node: any, isMatched: boolean) => {
+    if (isMatched) {
+      return {
+        bg: '#fee2e2',
+        border: '#ef4444',
+        text: '#991b1b',
+      };
+    }
 
-  // Render UI Empty State
-  if (query && matchedNodes.length === 0) {
-    return (
-      <div style={{ height: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-        <p style={{ fontSize: '1.2rem' }}>🔍 No Matching Nodes Found</p>
-        <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>No nodes match query "{searchTerm}". Try searching "React", "Python", or "Frontend".</p>
-      </div>
-    );
-  }
+    switch (node.label) {
+      case 'User':
+        return { bg: '#2563eb', border: '#1d4ed8', text: '#ffffff' }; // Solid Blue
+      case 'Job':
+        return { bg: '#dcfce7', border: '#86efac', text: '#166534' }; // Soft Green Pill
+      case 'Skill':
+        return { bg: '#fef3c7', border: '#fde047', text: '#854d0e' }; // Soft Yellow Pill
+      case 'Company':
+        return { bg: '#f3e8ff', border: '#d8b4fe', text: '#6b21a8' }; // Soft Purple Pill
+      default:
+        return { bg: '#f1f5f9', border: '#cbd5e1', text: '#334155' };
+    }
+  };
+
+  // Helper function to draw rounded pill rectangle
+  const drawRoundedRect = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
 
   return (
-    <div style={{ width: '100%', height: '380px', position: 'relative', overflow: 'hidden', background: '#ffffff' }}>
-      <svg style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, zIndex: 1 }}>
-        <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
-          </marker>
-        </defs>
+    <div
+      ref={containerRef}
+      style={{
+        width: '100%',
+        height: '100%',
+        position: 'relative',
+        overflow: 'hidden',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
+      <ForceGraph2D
+        ref={fgRef}
+        width={dimensions.width}
+        height={dimensions.height}
+        graphData={data}
+        nodeId="id"
+        nodeLabel={(node: any) => `${node.name} (${node.label})`}
+        linkWidth={1.2}
+        linkColor={() => '#cbd5e1'}
+        linkDirectionalArrowLength={3.5}
+        linkDirectionalArrowRelPos={1}
+        linkDirectionalArrowColor={() => '#94a3b8'}
+        backgroundColor="#ffffff"
+        cooldownTicks={100}
+        onEngineStop={() => {
+          if (fgRef.current) fgRef.current.zoomToFit(400, 35);
+        }}
+        // Draw Relationship Text Label on Edges
+        linkCanvasObjectMode={() => 'after'}
+        linkCanvasObject={(link: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
+          if (globalScale < 1.2 || !link.relationship) return;
 
-        {links.map((link, index) => {
-          const s = getNode(link.source);
-          const t = getNode(link.target);
-          if (!s || !t) return null;
+          const start = link.source;
+          const end = link.target;
+          if (typeof start !== 'object' || typeof end !== 'object') return;
 
-          const active = query && (s.name.toLowerCase().includes(query) || t.name.toLowerCase().includes(query));
-          const midX = (s.x + t.x) / 2;
-          const midY = (s.y + t.y) / 2;
+          const textPos = {
+            x: start.x + (end.x - start.x) / 2,
+            y: start.y + (end.y - start.y) / 2,
+          };
 
-          return (
-            <g key={index}>
-              <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke={active ? '#2563eb' : '#cbd5e1'} strokeWidth={active ? '2.5' : '1.2'} markerEnd="url(#arrow)" />
-              <rect x={midX - 22} y={midY - 7} width="44" height="12" fill="#ffffff" rx="2" />
-              <text x={midX} y={midY + 2} fontSize="7" fontWeight="600" fill={active ? '#2563eb' : '#64748b'} textAnchor="middle">{link.type}</text>
-            </g>
-          );
-        })}
-      </svg>
+          const fontSize = Math.max(7 / globalScale, 2.8);
+          ctx.font = `500 ${fontSize}px sans-serif`;
+          ctx.fillStyle = '#64748b';
+          ctx.textAlign = 'center';
+          ctx.fillText(link.relationship, textPos.x, textPos.y);
+        }}
+        // Draw Rounded Pill Badges for Nodes
+        nodeCanvasObject={(
+          node: any,
+          ctx: CanvasRenderingContext2D,
+          globalScale: number
+        ) => {
+          const query = searchTerm.trim().toLowerCase();
+          const isMatched =
+            query.length > 0 &&
+            (node.name?.toLowerCase().includes(query) ||
+              node.label?.toLowerCase().includes(query));
 
-      <div style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, zIndex: 2 }}>
-        {nodes.map((node) => {
-          const match = query && node.name.toLowerCase().includes(query);
-          const opacity = query ? (match ? 1 : 0.25) : 1;
+          const labelText = node.name || node.id;
+          const fontSize = Math.max(9 / globalScale, 3.2);
+          ctx.font = `600 ${fontSize}px sans-serif`;
 
-          return (
-            <div
-              key={node.id}
-              style={{
-                position: 'absolute',
-                left: `${node.x}px`,
-                top: `${node.y}px`,
-                transform: `translate(-50%, -50%) scale(${match ? 1.2 : 1})`,
-                padding: node.label === 'User' ? '8px' : '3px 9px',
-                borderRadius: node.label === 'User' ? '50%' : '10px',
-                backgroundColor: match ? '#2563eb' : node.label === 'Job' ? '#dcfce7' : node.label === 'Skill' ? '#fef3c7' : node.label === 'Company' ? '#f3e8ff' : '#2563eb',
-                color: match ? '#ffffff' : node.label === 'User' ? '#ffffff' : '#1e293b',
-                border: `1px solid ${match ? '#1d4ed8' : '#cbd5e1'}`,
-                fontSize: '9px',
-                fontWeight: match ? 'bold' : '500',
-                opacity,
-                transition: 'all 0.3s ease',
-              }}
-            >
-              {node.name}
-            </div>
-          );
-        })}
-      </div>
+          const textWidth = ctx.measureText(labelText).width;
+          const paddingX = Math.max(8 / globalScale, 3.5);
+          const paddingY = Math.max(4 / globalScale, 2);
+          const badgeWidth = textWidth + paddingX * 2;
+          const badgeHeight = fontSize + paddingY * 2;
+          const radius = badgeHeight / 2;
+
+          const x = node.x - badgeWidth / 2;
+          const y = node.y - badgeHeight / 2;
+
+          const style = getNodeStyles(node, isMatched);
+
+          // Draw Pill Background
+          drawRoundedRect(ctx, x, y, badgeWidth, badgeHeight, radius);
+          ctx.fillStyle = style.bg;
+          ctx.fill();
+
+          // Draw Pill Border
+          ctx.lineWidth = Math.max(1 / globalScale, 0.6);
+          ctx.strokeStyle = style.border;
+          ctx.stroke();
+
+          // Active / Search Highlight Glow
+          if (isMatched) {
+            ctx.lineWidth = Math.max(1.8 / globalScale, 1.2);
+            ctx.strokeStyle = '#ef4444';
+            ctx.stroke();
+          }
+
+          // Draw Text Inside Badge
+          ctx.fillStyle = style.text;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, node.x, node.y);
+        }}
+      />
     </div>
   );
 };

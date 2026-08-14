@@ -6,12 +6,21 @@ import { RecentActivity } from './RecentActivity';
 import { JobRecommendations } from './JobRecommendations';
 import { DashboardJobsList } from './DashboardJobsList';
 
-export const Dashboard: React.FC = () => {
+interface DashboardProps {
+  onToggleSidebar?: () => void;
+}
+
+export const Dashboard: React.FC<DashboardProps> = ({ onToggleSidebar }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   return (
     <main className="main-content">
-      <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
+      {/* Passing onToggleSidebar to Header */}
+      <Header 
+        searchTerm={searchTerm} 
+        setSearchTerm={setSearchTerm} 
+        onToggleSidebar={onToggleSidebar}
+      />
 
       <div className="content-body">
         <div className="middle-pane">
@@ -37,7 +46,6 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
 
-         
           <DashboardJobsList searchTerm={searchTerm} />
 
           <RecentActivity />

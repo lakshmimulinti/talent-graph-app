@@ -1,10 +1,29 @@
 import React from 'react';
 
-export const AuditLogs: React.FC = () => {
+interface AuditLogsProps {
+  onToggleSidebar?: () => void;
+}
+
+export const AuditLogs: React.FC<AuditLogsProps> = ({ onToggleSidebar }) => {
   return (
     <div className="audit-page">
-      <h2>Security Audit Logs</h2>
-      <p className="sub-text">Immutable ledger of ReBAC context retrieval and CognoDB graph query execution decisions.</p>
+      <div className="page-header">
+        <div className="header-left-title">
+          {/* ☰ Mobile Hamburger Button */}
+          <button 
+            className="hamburger-btn-dark" 
+            onClick={onToggleSidebar}
+            type="button"
+            aria-label="Toggle Menu"
+          >
+            ☰
+          </button>
+          <div>
+            <h2>🛡️ Security Audit Logs</h2>
+            <p className="sub-text">Immutable ledger of ReBAC context retrieval and CognoDB graph query execution decisions.</p>
+          </div>
+        </div>
+      </div>
 
       <div className="log-list">
         <div className="log-item">

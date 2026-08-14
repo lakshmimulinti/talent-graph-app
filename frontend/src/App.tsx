@@ -9,19 +9,34 @@ import './styles/App.scss';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
 
   return (
     <div className="dashboard-container">
+      {/* Sidebar with mobile drawer state */}
       <section className="sidebar-section">
-        <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+        <Sidebar 
+          activeTab={activeTab} 
+          setActiveTab={setActiveTab} 
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+        />
       </section>
       
-      <section className="dashboard-section">
-        {activeTab === 'dashboard' && <Dashboard />}
-        {activeTab === 'graphExplorer' && <GraphExplorer />}
-        {activeTab === 'organizations' && <OrganizationsTable />}
-        {activeTab === 'auditLogs' && <AuditLogs />}
-      </section>
+    <section className="dashboard-section">
+  {activeTab === 'dashboard' && (
+    <Dashboard onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+  )}
+  {activeTab === 'graphExplorer' && (
+    <GraphExplorer onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+  )}
+  {activeTab === 'organizations' && (
+    <OrganizationsTable onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+  )}
+  {activeTab === 'auditLogs' && (
+    <AuditLogs onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+  )}
+</section>
     </div>
   );
 };

@@ -3,9 +3,10 @@ import React, { useState } from 'react';
 interface HeaderProps {
   searchTerm: string;
   setSearchTerm: (term: string) => void;
+  onToggleSidebar?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ searchTerm, setSearchTerm }) => {
+export const Header: React.FC<HeaderProps> = ({ searchTerm, setSearchTerm, onToggleSidebar }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const searchItems = [
@@ -25,41 +26,54 @@ export const Header: React.FC<HeaderProps> = ({ searchTerm, setSearchTerm }) => 
 
   return (
     <header className="top-header">
-      <div className="search-container">
-        <div className="search-bar">
-          <input
-            type="text"
-            placeholder="🔍 Search jobs, skills, companies..."
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setIsOpen(true);
-            }}
-            onFocus={() => setIsOpen(true)}
-          />
-        </div>
+      <div className="header-left">
+        {/* ☰ Mobile Hamburger Button */}
+        <button 
+          className="hamburger-btn" 
+          onClick={onToggleSidebar} 
+          aria-label="Open Navigation"
+          type="button"
+        >
+          ☰
+        </button>
 
-        {isOpen && filteredResults.length > 0 && (
-          <div className="search-dropdown">
-            {filteredResults.map((item, idx) => (
-              <div
-                key={idx}
-                className="search-item"
-                onClick={() => {
-                  setSearchTerm(item.name);
-                  setIsOpen(false);
-                }}
-              >
-                <span className={`type-badge ${item.type.toLowerCase()}`}>{item.type}</span>
-                <div className="item-text">
-                  <strong>{item.name}</strong>
-                  <small>{item.category}</small>
-                </div>
-              </div>
-            ))}
+        <div className="search-container">
+          <div className="search-bar">
+            <input
+              type="text"
+              placeholder="🔍 Search jobs, skills, companies..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setIsOpen(true);
+              }}
+              onFocus={() => setIsOpen(true)}
+            />
           </div>
-        )}
+
+          {isOpen && filteredResults.length > 0 && (
+            <div className="search-dropdown">
+              {filteredResults.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="search-item"
+                  onClick={() => {
+                    setSearchTerm(item.name);
+                    setIsOpen(false);
+                  }}
+                >
+                  <span className={`type-badge ${item.type.toLowerCase()}`}>{item.type}</span>
+                  <div className="item-text">
+                    <strong>{item.name}</strong>
+                    <small>{item.category}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
       <div className="header-actions">🔔 &nbsp; ⚙️</div>
     </header>
   );

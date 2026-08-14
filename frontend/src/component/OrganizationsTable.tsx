@@ -1,6 +1,10 @@
 import React from 'react';
 
-export const OrganizationsTable: React.FC = () => {
+interface OrganizationsTableProps {
+  onToggleSidebar?: () => void;
+}
+
+export const OrganizationsTable: React.FC<OrganizationsTableProps> = ({ onToggleSidebar }) => {
   const orgs = [
     { name: 'TechCorp Inc.', type: 'Corporation', location: 'United States', jobs: 5, connections: 12 },
     { name: 'CodeSolutions', type: 'Corporation', location: 'San Francisco, CA', jobs: 13, connections: 8 },
@@ -10,7 +14,24 @@ export const OrganizationsTable: React.FC = () => {
 
   return (
     <div className="table-page">
-      <h2>Organizations</h2>
+      <div className="page-header">
+        <div className="header-left-title">
+          {/* ☰ Mobile Hamburger Button */}
+          <button 
+            className="hamburger-btn-dark" 
+            onClick={onToggleSidebar}
+            type="button"
+            aria-label="Toggle Menu"
+          >
+            ☰
+          </button>
+          <div>
+            <h2>🏢 Organizations</h2>
+            <p className="sub-text">Registered companies and active graph network partnerships</p>
+          </div>
+        </div>
+      </div>
+
       <div className="table-card">
         <table>
           <thead>
@@ -25,11 +46,11 @@ export const OrganizationsTable: React.FC = () => {
           <tbody>
             {orgs.map((org, index) => (
               <tr key={index}>
-                <td><strong>{org.name}</strong></td>
+                <td className="org-name"><strong>{org.name}</strong></td>
                 <td><span className="badge">{org.type}</span></td>
                 <td>{org.location}</td>
-                <td>{org.jobs}</td>
-                <td>{org.connections}</td>
+                <td className="num-val">{org.jobs}</td>
+                <td className="num-val highlight">{org.connections}</td>
               </tr>
             ))}
           </tbody>

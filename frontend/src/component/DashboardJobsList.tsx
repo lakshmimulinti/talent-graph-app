@@ -66,7 +66,9 @@ export const DashboardJobsList: React.FC<DashboardJobsListProps> = ({ searchTerm
             >
               <div className="job-top">
                 <h4>{job.title}</h4>
-                <span className="status-badge">{job.status}</span>
+                <span className={`status-badge ${job.status.toLowerCase()}`}>
+                  {job.status}
+                </span>
               </div>
               <p className="company-info">{job.company} • {job.location}</p>
 
